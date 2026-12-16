@@ -1,0 +1,25 @@
+[package]
+name = "clipferry"
+version = "0.1.0"
+edition = "2024"
+description = "Copy on your iPhone, paste on Windows"
+
+[dependencies]
+arboard = "3.7"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+futures = "0.3"
+getrandom = "0.4"
+gpui = "0.3"
+gpui_platform = "0.3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+qrcode = { version = "0.15", default-features = false }
+tiny_http = "0.12"
+tray-icon = "0.28"
+zune-heic = "0.5"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
