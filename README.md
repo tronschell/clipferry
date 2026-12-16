@@ -24,7 +24,17 @@ The iPhone side is a Shortcut with two actions. It needs the link that Clipferry
 
 <img src="docs/app-qr.png" width="400" alt="Clipferry showing the QR code for the Wi-Fi link">
 
-**2. Build the Shortcut.** Open the **Shortcuts** app, tap **+**, and add these two actions:
+**2. Build the Shortcut.** Open the **Shortcuts** app and tap **+**.
+
+*With a prompt* (iOS 27 on an iPhone with Apple Intelligence): copy this prompt and paste it into **Describe a Shortcut**.
+
+```text
+Make a shortcut named Clipferry with exactly two actions. First, Get Clipboard. Second, Get Contents of URL with the URL PASTE-LINK-HERE, Method set to POST, Request Body set to File, and the File set to the Clipboard from the first action. Do not add any other actions, and do not show a result.
+```
+
+Copying the prompt replaced the link, so scan the QR code again, copy the link, and paste it over `PASTE-LINK-HERE` before you send the prompt. Then check that the result matches the picture below, and fix any setting that differs.
+
+*By hand* (any iPhone): add these two actions.
 
 <img src="docs/shortcut.svg" width="460" alt="The two Shortcut actions and their settings">
 
