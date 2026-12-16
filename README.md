@@ -62,15 +62,18 @@ The Clipferry window lists what arrived, newest first, with its size and a folde
 | ● Listening 8765 | Clipferry is running and waiting for the phone. |
 | ○ Not listening | It could not start, for the reason shown underneath. The usual one is a second copy already running. |
 | Wi-Fi / Tailscale: Not connected | The PC has no address on that network, so the phone cannot reach it that way. |
+| Tailscale: Not installed | Tailscale is not on this PC. **Install** opens its download page. Clipferry keeps checking, so the row updates by itself afterwards. |
 | N rejected, wrong link | Something called Clipferry with the wrong secret. Check the link in the Shortcut. |
 | Last failed: … | The last thing the phone sent could not be used, for the reason shown. |
 
 ## Tailscale
 
+Tailscale is optional. Without it, use the **Wi-Fi** link; that is all the install steps above need.
+
 On Wi-Fi alone, the phone and the PC must be on the same network, the traffic is not encrypted, and the link breaks if your router gives the PC a new address. [Tailscale](https://tailscale.com) removes all three: it works from anywhere, it is encrypted, and the address never changes. No port forwarding is needed either way.
 
-1. Install Tailscale on the [PC](https://tailscale.com/download/windows) and on the [iPhone](https://tailscale.com/download/ios), and sign in to the same account on both.
-2. In Clipferry, the **Tailscale** row now shows an address instead of **Not connected**.
+1. Install Tailscale on the PC and on the [iPhone](https://tailscale.com/download/ios), and sign in to the same account on both. For the PC, click **Install** on Clipferry's **Tailscale** row; it opens the [download page](https://tailscale.com/download/windows).
+2. Clipferry notices by itself. The **Tailscale** row changes from **Not installed** to **Not connected**, and then to an address once you are signed in.
 3. Click the QR icon on the Tailscale row and use that link in the Shortcut instead of the Wi-Fi one.
 
 Leave Tailscale switched on in the iPhone's VPN settings.

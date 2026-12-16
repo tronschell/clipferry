@@ -1,6 +1,6 @@
 [package]
 name = "clipferry"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Copy on your iPhone, paste on Windows"
 

@@ -21,6 +21,7 @@ const SHOWN_ITEMS: usize = 50;
 const TEXT_PREVIEW_BYTES: u64 = 2048;
 const REFRESH_EVERY: Duration = Duration::from_secs(5);
 const QR_MODULE_PX: f32 = 5.;
+const TAILSCALE_DOWNLOAD: &str = "https://tailscale.com/download/windows";
 
 const BACKGROUND: u32 = 0x0a0a0b;
 const TOOLTIP_BACKGROUND: u32 = 0x1c1c1f;
@@ -49,6 +50,7 @@ pub struct Clipferry {
     receiver: Result<Receiver, String>,
     lan_ip: Option<IpAddr>,
     tailscale_ip: Option<IpAddr>,
+    tailscale_installed: bool,
     received: Received,
     rejected: usize,
     last_error: Option<String>,
@@ -72,6 +74,7 @@ impl Clipferry {
             receiver,
             lan_ip: None,
             tailscale_ip: None,
+            tailscale_installed: false,
             received: Received::default(),
             rejected: 0,
             last_error: None,
@@ -94,6 +97,7 @@ impl Clipferry {
     fn refresh(&mut self, cx: &mut Context<Self>) {
         self.lan_ip = server::lan_ip();
         self.tailscale_ip = server::tailscale_ip();
+        self.tailscale_installed = server::tailscale_installed();
         self.qr_host =
             self.qr_host.filter(|host| [self.lan_ip, self.tailscale_ip].contains(&Some(*host)));
         self.copied_host = None;
@@ -177,15 +181,7 @@ impl Clipferry {
         ip: Option<IpAddr>,
         cx: &mut Context<Self>,
     ) -> Div {
-        let row = div()
-            .h(px(42.))
-            .flex()
-            .items_center()
-            .gap_2p5()
-            .pl_3()
-            .pr_2()
-            .child(icon(icon_name))
-            .child(div().w(px(70.)).child(name));
+        let row = network_label(name, icon_name);
         let Some(ip) = ip else {
             return row.child(div().text_color(rgb(TERTIARY)).child("Not connected"));
         };
@@ -211,6 +207,18 @@ impl Clipferry {
                     cx.notify();
                 })),
         )
+    }
+
+    fn tailscale_row(&self, cx: &mut Context<Self>) -> Div {
+        if self.tailscale_ip.is_some() || self.tailscale_installed {
+            return self.network_row("Tailscale", "globe", self.tailscale_ip, cx);
+        }
+        network_label("Tailscale", "globe")
+            .child(div().flex_1().text_color(rgb(TERTIARY)).child("Not installed"))
+            .child(
+                text_button("install-tailscale", "download", "Install")
+                    .on_click(|_, _, cx| cx.open_url(TAILSCALE_DOWNLOAD)),
+            )
     }
 
     fn qr_panel(&self) -> Option<Div> {
@@ -270,22 +278,8 @@ impl Clipferry {
         };
         let received_dir = receiver.received_dir.clone();
         header.child(
-            div()
-                .id("open-folder")
-                .flex()
-                .items_center()
-                .gap_1p5()
-                .h(px(26.))
-                .px_2()
-                .rounded_md()
-                .border_1()
-                .border_color(rgba(HAIRLINE))
-                .text_size(px(12.))
-                .cursor_pointer()
-                .hover(|style| style.bg(rgba(HOVER)))
-                .on_click(move |_, _, cx| cx.open_with_system(&received_dir))
-                .child(icon("folder"))
-                .child("Open folder"),
+            text_button("open-folder", "folder", "Open folder")
+                .on_click(move |_, _, cx| cx.open_with_system(&received_dir)),
         )
     }
 }
@@ -298,11 +292,7 @@ impl Render for Clipferry {
             .border_color(rgba(HAIRLINE))
             .bg(rgba(SURFACE))
             .child(self.network_row("Wi-Fi", "wifi", self.lan_ip, cx))
-            .child(
-                self.network_row("Tailscale", "globe", self.tailscale_ip, cx)
-                    .border_t_1()
-                    .border_color(rgba(HAIRLINE)),
-            )
+            .child(self.tailscale_row(cx).border_t_1().border_color(rgba(HAIRLINE)))
             .children(self.qr_panel());
 
         let items = div().id("items").flex_1().px_2().pb_2().overflow_y_scroll();
@@ -400,6 +390,37 @@ fn icon_button(id: impl Into<ElementId>, icon_name: &'static str, tip: &'static 
         .hover(|style| style.bg(rgba(HOVER)))
         .tooltip(move |_, cx| cx.new(|_| Tooltip(tip)).into())
         .child(icon(icon_name))
+}
+
+fn text_button(id: &'static str, icon_name: &'static str, label: &'static str) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap_1p5()
+        .h(px(26.))
+        .px_2()
+        .rounded_md()
+        .border_1()
+        .border_color(rgba(HAIRLINE))
+        .text_size(px(12.))
+        .cursor_pointer()
+        .hover(|style| style.bg(rgba(HOVER)))
+        .child(icon(icon_name))
+        .child(label)
+}
+
+fn network_label(name: &'static str, icon_name: &'static str) -> Div {
+    div()
+        .h(px(42.))
+        .flex()
+        .items_center()
+        .gap_2p5()
+        .pl_3()
+        .pr_2()
+        .child(icon(icon_name))
+        .child(div().w(px(70.)).child(name))
 }
 
 fn load_received(dir: &Path) -> Received {

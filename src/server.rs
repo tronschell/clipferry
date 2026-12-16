@@ -1,6 +1,6 @@
 use std::{
     borrow::Cow,
-    fs,
+    env, fs,
     io::Read,
     net::{IpAddr, UdpSocket},
     path::{Path, PathBuf},
@@ -73,6 +73,11 @@ pub fn lan_ip() -> Option<IpAddr> {
 
 pub fn tailscale_ip() -> Option<IpAddr> {
     local_ip_toward("100.100.100.100:80").filter(is_tailscale)
+}
+
+pub fn tailscale_installed() -> bool {
+    env::var_os("ProgramFiles")
+        .is_some_and(|programs| Path::new(&programs).join("Tailscale/tailscale.exe").exists())
 }
 
 fn local_ip_toward(target: &str) -> Option<IpAddr> {
