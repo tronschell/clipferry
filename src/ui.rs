@@ -9,13 +9,16 @@ use std::{
 
 use chrono::{DateTime, Local};
 use gpui::{
-    AppContext as _, Bounds, ClipboardItem, Context, Div, ElementId, FontWeight, SharedString,
+    App, AppContext as _, Bounds, ClipboardItem, Context, Div, ElementId, FontWeight, SharedString,
     Stateful, Svg, Window, WindowControlArea, black, canvas, div, fill, img, point, prelude::*, px,
     rgb, rgba, size, svg, white,
 };
 use qrcode::{Color, QrCode};
 
-use crate::server::{self, Outcome, PORT, Receiver};
+use crate::{
+    server::{self, Outcome, PORT, Receiver},
+    thumbnail::{self, Thumbnail},
+};
 
 const SHOWN_ITEMS: usize = 50;
 const TEXT_PREVIEW_BYTES: u64 = 2048;
@@ -102,9 +105,23 @@ impl Clipferry {
             self.qr_host.filter(|host| [self.lan_ip, self.tailscale_ip].contains(&Some(*host)));
         self.copied_host = None;
         if let Ok(receiver) = &self.receiver {
-            self.received = load_received(&receiver.received_dir);
+            let received = load_received(&receiver.received_dir);
+            self.release_thumbnails_except(&received.newest, cx);
+            self.received = received;
         }
         cx.notify();
+    }
+
+    pub fn release_thumbnails(&self, cx: &mut App) {
+        self.release_thumbnails_except(&[], cx);
+    }
+
+    fn release_thumbnails_except(&self, still_shown: &[Item], cx: &mut App) {
+        for item in self.received.newest.iter().filter(|item| item.text.is_none()) {
+            if !still_shown.iter().any(|shown| shown.path == item.path) {
+                thumbnail::release(&item.path, cx);
+            }
+        }
     }
 
     fn link(&self, host: IpAddr) -> Option<String> {
@@ -348,7 +365,13 @@ fn item_row((index, item): (usize, &Item)) -> Div {
     let path = item.path.clone();
     let (icon_name, preview) = match &item.text {
         Some(text) => ("text", div().line_clamp(3).child(text.clone()).into_any_element()),
-        None => ("image", img(item.path.clone()).h(px(132.)).rounded_md().into_any_element()),
+        None => {
+            let path = item.path.clone();
+            let thumbnail =
+                img(move |window: &mut Window, cx: &mut App| window.use_asset::<Thumbnail>(&path, cx));
+            let height = px(thumbnail::SHOWN_HEIGHT as f32);
+            ("image", thumbnail.h(height).rounded_md().into_any_element())
+        }
     };
     let received = DateTime::<Local>::from(item.received).format("%b %-d, %H:%M");
     div()

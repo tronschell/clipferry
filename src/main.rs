@@ -2,6 +2,7 @@
 
 mod icons;
 mod server;
+mod thumbnail;
 mod ui;
 
 use std::sync::Arc;
@@ -36,6 +37,12 @@ fn main() {
         let receiver = server::start(signals).map_err(|error| error.to_string());
         let view = cx.new(|cx| Clipferry::new(receiver, cx));
         show_window(view.clone(), cx);
+
+        let closed_view = view.clone();
+        cx.on_window_closed(move |cx, _| {
+            closed_view.update(cx, |view, cx| view.release_thumbnails(cx));
+        })
+        .detach();
 
         cx.spawn(async move |cx| {
             let _tray = tray;
