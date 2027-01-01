@@ -45,6 +45,22 @@ try {
     Assert-Equal "$($pixel.R),$($pixel.G),$($pixel.B)" '10,200,30' 'image pixel on clipboard'
     Assert-Equal (Get-NewestReceived 'png').Length $png.Length 'png saved to received'
 
+    $landscape = [Drawing.Bitmap]::new(64, 32)
+    $canvas = [Drawing.Graphics]::FromImage($landscape)
+    $canvas.Clear([Drawing.Color]::Black)
+    $canvas.FillRectangle([Drawing.Brushes]::White, 0, 0, 32, 32)
+    $jpeg = [IO.MemoryStream]::new()
+    $landscape.Save($jpeg, [Drawing.Imaging.ImageFormat]::Jpeg)
+    $plainJpeg = $jpeg.ToArray()
+    $rotate90Exif = [Convert]::FromHexString('FFE10022457869660000' + '4D4D002A00000008' + '0001' + '011200030000000100060000' + '00000000')
+    $rotatedJpeg = [byte[]]($plainJpeg[0..1] + $rotate90Exif + $plainJpeg[2..($plainJpeg.Length - 1)])
+    Assert-Equal (Send-ToServer $url $rotatedJpeg) 200 'rotated jpeg accepted'
+    $pasted = [Windows.Forms.Clipboard]::GetImage()
+    Assert-Equal "$($pasted.Width)x$($pasted.Height)" '32x64' 'rotated jpeg is upright on clipboard'
+    Assert-Equal ($pasted.GetPixel(16, 10).R -gt 200) $true 'rotated jpeg top is the stored left side'
+    Assert-Equal ($pasted.GetPixel(16, 54).R -lt 60) $true 'rotated jpeg bottom is the stored right side'
+    Assert-Equal (Get-NewestReceived 'jpg').Length $rotatedJpeg.Length 'rotated jpeg saved untouched'
+
     $heic = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'test.heic'))
     Assert-Equal (Send-ToServer $url $heic) 200 'heic accepted'
     $pasted = [Windows.Forms.Clipboard]::GetImage()

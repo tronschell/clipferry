@@ -5,7 +5,9 @@ use std::{
 
 use futures::lock::Mutex;
 use gpui::{App, Asset, ImageCacheError, RenderImage};
-use image::{DynamicImage, Frame, ImageDecoder, ImageReader, ImageResult, RgbaImage};
+use image::{Frame, ImageReader, ImageResult, RgbaImage};
+
+use crate::server::decode_upright;
 
 pub const SHOWN_HEIGHT: u32 = 132;
 const PIXEL_HEIGHT: u32 = SHOWN_HEIGHT * 2;
@@ -35,10 +37,7 @@ pub fn release(path: &PathBuf, cx: &mut App) {
 }
 
 fn bgra_thumbnail(path: &Path) -> ImageResult<RgbaImage> {
-    let mut decoder = ImageReader::open(path)?.into_decoder()?;
-    let orientation = decoder.orientation()?;
-    let mut image = DynamicImage::from_decoder(decoder)?;
-    image.apply_orientation(orientation);
+    let mut image = decode_upright(ImageReader::open(path)?)?;
     if image.height() > PIXEL_HEIGHT {
         image = image.thumbnail(u32::MAX, PIXEL_HEIGHT);
     }

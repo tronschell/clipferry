@@ -1,7 +1,7 @@
 use std::{
     borrow::Cow,
     env, fs,
-    io::Read,
+    io::{BufRead, Cursor, Read, Seek},
     net::{IpAddr, UdpSocket},
     path::{Path, PathBuf},
     thread,
@@ -11,7 +11,8 @@ use arboard::{Clipboard, ImageData};
 use chrono::Local;
 use futures::channel::mpsc::UnboundedSender;
 use image::{
-    DynamicImage, GrayAlphaImage, GrayImage, RgbImage, RgbaImage, codecs::jpeg::JpegEncoder,
+    DynamicImage, GrayAlphaImage, GrayImage, ImageDecoder, ImageReader, ImageResult, RgbImage,
+    RgbaImage, codecs::jpeg::JpegEncoder,
 };
 use tiny_http::{Method, Request, Response, Server};
 use zune_heic::{
@@ -138,14 +139,24 @@ struct Picture {
 }
 
 fn decode_picture(body: &[u8]) -> Option<Picture> {
-    if let Ok(image) = image::load_from_memory(body) {
-        let extension = image::guess_format(body).ok()?.extensions_str()[0];
+    let reader = ImageReader::new(Cursor::new(body)).with_guessed_format().ok()?;
+    let format = reader.format();
+    if let Ok(image) = decode_upright(reader) {
+        let extension = format?.extensions_str()[0];
         return Some(Picture { image, extension, converted_file: None });
     }
     let image = decode_heif(body)?;
     let mut jpeg = Vec::new();
     image.to_rgb8().write_with_encoder(JpegEncoder::new_with_quality(&mut jpeg, 90)).ok()?;
     Some(Picture { image, extension: "jpg", converted_file: Some(jpeg) })
+}
+
+pub fn decode_upright(reader: ImageReader<impl BufRead + Seek>) -> ImageResult<DynamicImage> {
+    let mut decoder = reader.into_decoder()?;
+    let orientation = decoder.orientation()?;
+    let mut image = DynamicImage::from_decoder(decoder)?;
+    image.apply_orientation(orientation);
+    Ok(image)
 }
 
 fn decode_heif(body: &[u8]) -> Option<DynamicImage> {
